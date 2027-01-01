@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 
+/** Exposes stored calculation history in JSON and XML. */
 @Path("HistoryResource")
 public class HistoryResource {
 

@@ -4,24 +4,20 @@ import java.sql.*;
 import java.util.HashMap;
 import java.util.concurrent.ThreadLocalRandom;
 
+/** Stores and retrieves calculation history using JDBC. */
 public class HistoryItemRepo {
 
-    //Is used by index.jsp to determine if history should be SHOWN or NOT
+    // Controls history visibility in the JSP view.
     public static boolean showHistory = false;
 
-    /**
-     * inserts Calculation items submitted by USER into Database
-     * using JDBC MySQL Query
-     * @param item
-     */
-    protected static void insertItem(HistoryItem item){
-        Connection connection = CalcDAO.connection;//calling the global variable
+    /** Inserts a calculation result into the history table. */
+    protected static void insertItem(HistoryItem item) {
+        Connection connection = CalcDAO.connection;
         String insertQuery = "insert into PrevResults values(?,?,?,?,?,?)";
-        int rowsAffected;                  //^^ Table Name
+        int rowsAffected;
         int randomNum;
 
-
-        try{
+        try {
             PreparedStatement preparedStatement = connection.prepareStatement(insertQuery);
             preparedStatement.setInt(1, item.getId());
             preparedStatement.setDouble(2, item.getPrincipleD());
@@ -30,23 +26,18 @@ public class HistoryItemRepo {
             preparedStatement.setInt(5, item.getPerYearInt());
             preparedStatement.setDouble(6, item.getResult());
 
-            //For FeedBack
+            // Report the number of affected rows.
             rowsAffected = preparedStatement.executeUpdate();
             System.out.printf("Row/s affected : %d\n", rowsAffected);
 
-        }
-        catch (SQLException e){
+        } catch (SQLException e) {
             System.out.println("insertItem ERROR");
             System.out.println(e.getErrorCode());
         }
     }
 
-    /**
-     * @return HashMap<Integer,HistoryItem>
-     * gets all Calculation items from database using JDBC MySQL Query
-     * inside a HashMap
-     */
-    public static HashMap<Integer,HistoryItem> getItems(){
+    /** Loads calculation history into a map keyed by retrieval order. */
+    public static HashMap<Integer,HistoryItem> getItems() {
         Connection connection = CalcDAO.connection;
         String getQuery = "select * from PrevResults";
         HashMap<Integer, HistoryItem> historyItems = new HashMap<>();
@@ -58,9 +49,7 @@ public class HistoryItemRepo {
             Statement statement = connection.createStatement();
             ResultSet resultSet = statement.executeQuery(getQuery);
 
-            //We get the values of each row
-            //then store them in a "Historyitem" instance within
-            //a Hashmap
+            // Map each database row to a history item.
             while (resultSet.next()) {
                 double principleD = resultSet.getDouble("principle");
                 double interestPercentD = resultSet.getDouble("interest");
@@ -74,35 +63,26 @@ public class HistoryItemRepo {
 
             }
             return historyItems;
-        }
-        catch (SQLException e){
+        } catch (SQLException e) {
             System.out.println("getItems ERROR");
             System.out.println(e.getErrorCode());
         }
         return null;
     }
 
-    /**
-     * @param statement
-     * @return int
-     * Uses JDBC MySQL query to count # of items in Database
-     */
-    //is static because getItems() is static
+    /** Counts stored calculation records using the supplied statement. */
     protected static int countRows(Statement statement) throws SQLException {
         String countQuery = "Select count(*) from PrevResults";
         ResultSet resultSet = statement.executeQuery(countQuery);
 
-        //Starts at Header so need to move up 1
+        // Advance the result cursor to the count row.
         resultSet.next();
 
         return resultSet.getInt("count(*)");
     }
 
-    /**
-     * Clears Database by dropping the Table and making a replacement
-     * using JDBC MySQL Query
-     */
-    protected static void clearHistory(){
+    /** Clears history by dropping and recreating the existing table. */
+    protected static void clearHistory() {
         Connection connection = CalcDAO.connection;
         String dropQuery = "drop table PrevResults";
         String createQuery = "create table PrevResults (\n" +
@@ -121,8 +101,7 @@ public class HistoryItemRepo {
 
             statement.executeUpdate(createQuery);
             System.out.println("Table created...");
-        }
-        catch (SQLException e) {
+        } catch (SQLException e) {
             System.out.println("clearHistory ERROR");
             System.out.println(e.getErrorCode());
         }

@@ -5,8 +5,9 @@ import jakarta.xml.bind.annotation.XmlRootElement;
 
 import java.util.concurrent.ThreadLocalRandom;
 
+/** Represents one calculation and its stored inputs and result. */
 @XmlRootElement
-public class HistoryItem{
+public class HistoryItem {
 
     int id;
     double principleD;
@@ -15,18 +16,11 @@ public class HistoryItem{
     int perYearInt;
     double result;
 
-    /**
-     * An EMPTY constructor is needed when
-     * producing an XML or JSON return
-     */
+    /** No-argument constructor for serialization. */
     protected HistoryItem() {
     }
 
-    /**
-    * CONSTRUCTOR
-    * Sets global variable values
-    * and calls Database setup method
-    */
+    /** Initializes a calculation record and establishes the database connection. */
     protected HistoryItem(double principleD, double interestPercentD, int yearsInt, int perYearInt, double result) {
         setId(ThreadLocalRandom.current().nextInt(0, 99998 + 1));
         setPrincipleD(principleD);
@@ -35,8 +29,7 @@ public class HistoryItem{
         setPerYearInt(perYearInt);
         setResult(result);
 
-        //Setup Database on Construction
-        //and establish Connection
+        // Establish the database connection.
         CalcDAO.connect();
     }
 

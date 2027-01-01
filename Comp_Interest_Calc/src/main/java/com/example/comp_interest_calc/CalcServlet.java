@@ -1,4 +1,5 @@
 package com.example.comp_interest_calc;
+
 import java.io.*;
 import java.util.logging.Logger;
 
@@ -7,61 +8,27 @@ import jakarta.servlet.http.*;
 import jakarta.servlet.annotation.*;
 import org.junit.platform.commons.logging.LoggerFactory;
 
-//NOTE: if MySQL No Connection Established refer to
-
-/**
- * USER FLOW 1:
- * index.jsp                         (http://localhost:8080/)
-        V
- * submit POST to /Calculate         (http://localhost:8080/Calculate)
-        V
- * doPost() does stuff and displays
-   HTML from index.jsp               (http://localhost:8080/Calculate)
-        V
- * END
- */
-
-
-/**
- * USER FLOW 2:
- * starts at /Calculate                   (http://localhost:8080/Calculate)
-        V
- * doGet() is called
-   displays HTML from index.jsp            (http://localhost:8080/Calculate)
-        V
- * doPost() does stuff and displays
-   HTML from index.jsp                    (http://localhost:8080/Calculate)
-        V
- * END
- */
-
+/** Handles calculator form submissions and forwards results to the JSP view. */
 @WebServlet(name = "CalcServlet", urlPatterns = "/Calculate")
 public class CalcServlet extends HttpServlet {
 
     public void init() {
     }
 
-    /**
-     * By default, USER starts at index.jsp
-     * doGet sends RequestDispatcher to GET the HTML from index.jsp
-     * IF someone Directly goes to /Calculate
-     * like if they were to type in the exact URL
-     */
+    /** Renders the calculator view when the route is opened directly. */
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-//        System.out.println("GET REQUEST GOT");
 
         getServletContext()
                 .getRequestDispatcher("/index.jsp")
-                .forward(request,response);
+                .forward(request, response);
     }
 
     /**
      * Is called when user Submits the FORM
      */
     protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-//        System.out.println("POST REQUEST GOT");
 
-        //Get User Input
+        // Read submitted form values.
         String principle = request.getParameter("principle");
         String interest = request.getParameter("interest");
         String years = request.getParameter("years");
@@ -69,44 +36,35 @@ public class CalcServlet extends HttpServlet {
         String history = request.getParameter("history");
         String delete = request.getParameter("delete");
 
-        //Checking Input
+        // Validate the required fields before calculating.
         if (Utils.checkInput(principle, interest, years, perYear)) {
-            double compoundInterest = Utils.calculateInterest(principle, interest, years, perYear); //Calculate Interest
-            request.setAttribute("compoundInterest", "Result: " + compoundInterest);    //Set result in request
-            retainInput(request,principle,interest,years,perYear); //retain previous User Input
+            double compoundInterest = Utils.calculateInterest(principle, interest, years, perYear);
+            request.setAttribute("compoundInterest", "Result: " + compoundInterest);
+            retainInput(request, principle, interest, years, perYear);
 
-            showHistory(request,history);
+            showHistory(request, history);
             deleteHistory(delete);
         }
         else {
             request.setAttribute("incomplete","Incomplete Form");
-            retainInput(request,principle,interest,years,perYear);
+            retainInput(request, principle, interest, years, perYear);
         }
 
-        //Forward CompoundInterest Attribute
+        // Forward the request and its result attributes to the view.
         getServletContext()
                 .getRequestDispatcher("/index.jsp")
                 .forward(request, response);
     }
 
-    /**
-     *  @param request,principle,interest,years,perYear
-     *  Stores old INPUT in request
-     *  so values remain on Page when "Calculate" is clicked
-     */
+    /** Preserves submitted values in request attributes for the next rendering. */
     protected void retainInput(HttpServletRequest request, String principle, String interest, String years, String perYear) throws ServletException, IOException{
-        request.setAttribute("rPrinciple",principle);
-        request.setAttribute("rInterest",interest);
-        request.setAttribute("rYears",years);
-        request.setAttribute("rPerYear",perYear);
+        request.setAttribute("rPrinciple", principle);
+        request.setAttribute("rInterest", interest);
+        request.setAttribute("rYears", years);
+        request.setAttribute("rPerYear", perYear);
     }
 
-    /**
-     *  @param request,history
-     *  Converts request Parameter to Boolean
-     *  if true Calls HistoryItem.getItems(); to retrieve Database items
-     *  and sets request Attribute "showHistory" used in index.jsp to determine if HistoryItems should be shown or not
-     */
+    /** Sets the view's history visibility flag based on the form checkbox. */
     protected void showHistory(HttpServletRequest request, String history) throws ServletException, IOException {
         // Shows Calculation History if the checkbox is checked
         if (history != null && history.equals("on")) {
@@ -116,30 +74,18 @@ public class CalcServlet extends HttpServlet {
         }
     }
 
-
-    /**
-     *  @param delete
-     *  Converts request Parameter to Boolean
-     *  if true Calls HistoryItem.clearHistory();
-     */
+    /** Clears stored calculation history when a delete parameter is supplied. */
     protected void deleteHistory(String delete) throws ServletException, IOException {
-        //Clears Calculation History if true
+
         if (delete != null) {
             HistoryItemRepo.clearHistory();
         }
     }
 
     /**
-     * Automatically CLEARS Calculation history when Server Ends
+     * Clears calculation history when the servlet is destroyed.
      */
     public void destroy() {
         HistoryItemRepo.clearHistory();
     }
 }
-
-
-
-
-
-
-
